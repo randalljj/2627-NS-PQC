@@ -1,0 +1,113 @@
+# verify.sh report: pq-server (server), 2026-11-22 17:45 UTC
+
+## System
+hostname: pq-server
+VERSION_ID=45
+PRETTY_NAME="Fedora Linux 45 (Server Edition)"
+kernel:   7.2.11-300.fc45.x86_64
+
+## OpenSSL
+OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+built on: Wed Sep 30 00:00:00 2026 UTC
+platform: linux-x86_64
+options:  bn(64,64)
+compiler: gcc -fPIC -pthread -m64 -Wa,--noexecstack -O2 -flto=auto -ffat-lto-objects -fexceptions -g -grecord-gcc-switches -pipe -Wall -Werror=format-security -Wp,-U_FORTIFY_SOURCE,-D_FORTIFY_SOURCE=3 -Wp,-D_GLIBCXX_ASSERTIONS -specs=/usr/lib/rpm/redhat/redhat-hardened-cc1 -fstack-protector-strong -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1  -m64 -march=x86-64 -mtune=generic -fasynchronous-unwind-tables -fstack-clash-protection -fcf-protection -mtls-dialect=gnu2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer   -O2 -flto=auto -ffat-lto-objects -fexceptions -g -grecord-gcc-switches -pipe -Wall -Wno-complain-wrong-lang -Werror=format-security -Wp,-U_FORTIFY_SOURCE,-D_FORTIFY_SOURCE=3 -Wp,-D_GLIBCXX_ASSERTIONS -specs=/usr/lib/rpm/redhat/redhat-hardened-cc1 -fstack-protector-strong -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1 -m64 -march=x86-64 -mtune=generic -fasynchronous-unwind-tables -fstack-clash-protection -fcf-protection -mtls-dialect=gnu2 -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer -Wa,--noexecstack -Wa,--generate-missing-build-notes=yes -specs=/usr/lib/rpm/redhat/redhat-hardened-ld -specs=/usr/lib/rpm/redhat/redhat-hardened-ld-errors -specs=/usr/lib/rpm/redhat/redhat-annobin-cc1 -specs=/usr/lib/rpm/redhat/redhat-package-notes -DL_ENDIAN -DOPENSSL_PIC -DZLIB -DNDEBUG -D_GNU_SOURCE -DPURIFY -DDEVRANDOM="\\"/dev/urandom\\"" -DOPENSSL_PEDANTIC_ZEROIZATION -DSYSTEM_CIPHERS_FILE="/etc/crypto-policies/back-ends/opensslcnf.config"
+OPENSSLDIR: "/etc/pki/tls"
+MODULESDIR: "/usr/lib64/ossl-modules"
+Seeding source: os-specific
+CPUINFO: OPENSSL_ia32cap=0xfed83203078bffff:0x00000000208c0129:0x0000000000000000:0x0000000000000000:0x0000000000000000
+crypto policy: DEFAULT
+
+## Key packages
+openssl-4.0.3-1.fc45.x86_64
+openssl-libs-4.0.3-1.fc45.x86_64
+crypto-policies-20260713-2.gitc42da77.fc45.noarch
+wireshark-cli-4.6.10-1.fc45.x86_64
+ethtool-7.1-1.fc45.x86_64
+iproute-tc-7.0.0-2.fc45.x86_64
+kernel-modules-extra-7.2.11-300.fc45.x86_64
+
+## Network
+lo               UNKNOWN        127.0.0.1/8 
+enp0s3           UP             10.0.2.15/24 
+enp0s8           UP             172.16.10.1/24 
+
+NAME        DEVICE  TYPE      AUTOCONNECT 
+nat-enp0s3  enp0s3  ethernet  yes         
+pq-lab      enp0s8  ethernet  yes         
+lo          lo      loopback  yes         
+
+default via 10.0.2.2 dev enp0s3 proto dhcp src 10.0.2.15 metric 100 
+10.0.2.0/24 dev enp0s3 proto kernel scope link src 10.0.2.15 metric 100 
+172.16.10.0/24 dev enp0s8 proto kernel scope link src 172.16.10.1 metric 101 
+PASS  lab interface found: enp0s8 has 172.16.10.1
+      MTU: 1500
+PASS  profile 'nat-enp0s3' tied to enp0s3
+PASS  profile 'pq-lab' tied to enp0s8
+
+## Lab adapter offloads (should all be off)
+PASS  tcp-segmentation-offload: off
+PASS  generic-segmentation-offload: off
+PASS  generic-receive-offload: off
+
+## Firewall
+pq-lab zone: internal
+      (could not read firewalld as a normal user; run: sudo firewall-cmd --zone=internal --list-ports)
+
+## Capture permissions
+PASS  user john is in the wireshark group (log out and in after setup.sh)
+PASS  dumpcap can open enp0s8 without root
+
+## Connectivity
+PASS  ping peer 172.16.10.2 over the lab network
+PASS  DNS and internet through NAT (fedoraproject.org)
+
+## Post-quantum algorithm support
+KEMs:
+    { 2.16.840.1.101.3.4.4.1, id-alg-ml-kem-512, ML-KEM-512, MLKEM512 } @ default
+    { 2.16.840.1.101.3.4.4.2, id-alg-ml-kem-768, ML-KEM-768, MLKEM768 } @ default
+    { 2.16.840.1.101.3.4.4.3, id-alg-ml-kem-1024, ML-KEM-1024, MLKEM1024 } @ default
+    X25519MLKEM768 @ default
+    X448MLKEM1024 @ default
+    SecP256r1MLKEM768 @ default
+    SecP384r1MLKEM1024 @ default
+Signatures (ML-DSA / SLH-DSA):
+    { 2.16.840.1.101.3.4.3.17, id-ml-dsa-44, ML-DSA-44, MLDSA44 } @ default
+    { 2.16.840.1.101.3.4.3.18, id-ml-dsa-65, ML-DSA-65, MLDSA65 } @ default
+    { 2.16.840.1.101.3.4.3.19, id-ml-dsa-87, ML-DSA-87, MLDSA87 } @ default
+    { 2.16.840.1.101.3.4.3.20, id-slh-dsa-sha2-128s, SLH-DSA-SHA2-128s } @ default
+    { 2.16.840.1.101.3.4.3.21, id-slh-dsa-sha2-128f, SLH-DSA-SHA2-128f } @ default
+    { 2.16.840.1.101.3.4.3.22, id-slh-dsa-sha2-192s, SLH-DSA-SHA2-192s } @ default
+    { 2.16.840.1.101.3.4.3.23, id-slh-dsa-sha2-192f, SLH-DSA-SHA2-192f } @ default
+    { 2.16.840.1.101.3.4.3.24, id-slh-dsa-sha2-256s, SLH-DSA-SHA2-256s } @ default
+    { 2.16.840.1.101.3.4.3.25, id-slh-dsa-sha2-256f, SLH-DSA-SHA2-256f } @ default
+    { 2.16.840.1.101.3.4.3.26, id-slh-dsa-shake-128s, SLH-DSA-SHAKE-128s } @ default
+    { 2.16.840.1.101.3.4.3.27, id-slh-dsa-shake-128f, SLH-DSA-SHAKE-128f } @ default
+    { 2.16.840.1.101.3.4.3.28, id-slh-dsa-shake-192s, SLH-DSA-SHAKE-192s } @ default
+    { 2.16.840.1.101.3.4.3.29, id-slh-dsa-shake-192f, SLH-DSA-SHAKE-192f } @ default
+    { 2.16.840.1.101.3.4.3.30, id-slh-dsa-shake-256s, SLH-DSA-SHAKE-256s } @ default
+    { 2.16.840.1.101.3.4.3.31, id-slh-dsa-shake-256f, SLH-DSA-SHAKE-256f } @ default
+TLS groups:
+  secp256r1:secp384r1:secp521r1:x25519:x448:brainpoolP256r1tls13:brainpoolP384r1tls13:brainpoolP512r1tls13:ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192:MLKEM512:MLKEM768:MLKEM1024:SecP256r1MLKEM768:X25519MLKEM768:SecP384r1MLKEM1024
+PASS  ML-KEM available
+PASS  ML-DSA available
+
+## Loopback TLS 1.3 handshakes
+PASS  classical: x25519 + ECDSA P-256 cert
+      Protocol version: TLSv1.3
+      Ciphersuite: TLS_AES_256_GCM_SHA384
+      Signature type: ecdsa_secp256r1_sha256
+      Peer Temp Key: X25519, 253 bits
+PASS  hybrid: X25519MLKEM768 + ECDSA P-256 cert
+      Protocol version: TLSv1.3
+      Ciphersuite: TLS_AES_256_GCM_SHA384
+      Signature type: ecdsa_secp256r1_sha256
+      Negotiated TLS1.3 group: X25519MLKEM768
+PASS  post-quantum cert: X25519MLKEM768 + ML-DSA-65 cert
+      Protocol version: TLSv1.3
+      Ciphersuite: TLS_AES_256_GCM_SHA384
+      Signature type: mldsa65
+      Negotiated TLS1.3 group: X25519MLKEM768
+
+## Summary
+15 passed, 0 failed
