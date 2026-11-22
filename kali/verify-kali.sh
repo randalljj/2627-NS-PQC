@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# verify.sh - check and record the lab environment, Assignment 2.
+# verify-kali.sh - check and record the lab environment, Assignment 2.
 #
-# Run as your normal user (no sudo) after setup.sh, and again before each round
+# Run as your normal user (no sudo) after setup-kali.sh, and again before each round
 # of measurements:
-#     ./verify.sh
+#     ./verify-kali.sh
 # Writes ~/pq-lab/results/verify-<host>-<timestamp>.txt (the report) and
 # packages-<host>-<timestamp>.txt (full package list). Each group member runs it
 # on their own VMs; compare reports with: diff <theirs> <yours>
 #
-# The kali/ and fedora/ copies are identical apart from the settings block below.
+# verify-kali.sh and verify-fedora.sh are identical apart from the settings block below.
 
 # ---- settings for this VM -------------------------------------------------
 ROLE="client"
@@ -78,7 +78,7 @@ tls_loopback() {  # label cert-type group port
 }
 
 {
-  echo "# verify.sh report: $HOST ($ROLE), $(date -u '+%Y-%m-%d %H:%M UTC')"
+  echo "# verify-kali.sh report: $HOST ($ROLE), $(date -u '+%Y-%m-%d %H:%M UTC')"
 
   section "System"
   echo "hostname: $HOST"
@@ -148,7 +148,7 @@ tls_loopback() {  # label cert-type group port
   fi
 
   section "Capture permissions"
-  check "user $(id -un) is in the wireshark group (log out and in after setup.sh)" \
+  check "user $(id -un) is in the wireshark group (log out and in after setup-kali.sh)" \
     bash -c 'id -nG | grep -qw wireshark'
   if [[ -n $LAB_IF ]]; then
     check "dumpcap can open $LAB_IF without root" bash -c "dumpcap -D 2>/dev/null | grep -qw '$LAB_IF'"

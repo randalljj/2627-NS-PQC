@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# setup.sh - Kali client (pq-client) for the post-quantum TLS lab, Assignment 2.
+# setup-kali.sh - Kali client (pq-client) for the post-quantum TLS lab, Assignment 2.
 #
 # Run once after the OS install, at the VM console, from your normal account:
-#     sudo ./setup.sh
+#     sudo ./setup-kali.sh
 # Safe to re-run. If your adapter names differ from the defaults, override them:
-#     sudo NAT_IF=eth0 LAB_IF=eth1 ./setup.sh
+#     sudo NAT_IF=eth0 LAB_IF=eth1 ./setup-kali.sh
 #
 # What it does:
 #   1. Ties a DHCP profile to the NAT adapter and a static profile (pq-lab) to the
@@ -12,8 +12,9 @@
 #   2. Turns off TSO/GSO/GRO on the lab adapter (stored in the profile, so it
 #      survives reboots) so captures show real on-the-wire segments.
 #   3. Sets the hostname and adds the server to /etc/hosts.
-#   4. Installs capture tools without upgrading what is already installed, and
-#      lets your account capture without root (wireshark group).
+#   4. Installs capture tools and VirtualBox guest services without upgrading
+#      what is already installed, and lets your account capture without root
+#      (wireshark group).
 #   5. Creates ~/pq-lab/{captures,certs,keys,results}; keys/ is private (700).
 set -euo pipefail
 
@@ -29,7 +30,7 @@ LAB_PROFILE="pq-lab"
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-[[ $EUID -eq 0 ]] || die "run with sudo: sudo ./setup.sh"
+[[ $EUID -eq 0 ]] || die "run with sudo: sudo ./setup-kali.sh"
 LAB_USER="${SUDO_USER:-}"
 [[ -n $LAB_USER && $LAB_USER != root ]] || die "run with sudo from your normal account, not as root"
 LAB_GROUP=$(id -gn "$LAB_USER")
@@ -114,6 +115,11 @@ apt-get update
 apt-get install -y --no-upgrade tshark wireshark ethtool tcpdump iproute2 openssl git
 dpkg-reconfigure -f noninteractive wireshark-common
 usermod -aG wireshark "$LAB_USER"
+# VirtualBox guest services (clipboard, display resize, time sync). Kali usually
+# installs these already; this makes sure.
+if [[ $(systemd-detect-virt 2>/dev/null) == oracle ]]; then
+  apt-get install -y --no-upgrade virtualbox-guest-x11
+fi
 
 # Apply offload settings now as well (the profile re-applies them on every boot).
 ethtool -K "$LAB_IF" tso off gso off gro off || true
@@ -125,4 +131,4 @@ install -d -o "$LAB_USER" -g "$LAB_GROUP" -m 755 \
 install -d -o "$LAB_USER" -g "$LAB_GROUP" -m 700 "$LAB_HOME/pq-lab/keys"
 
 log "Done. Log out and back in (or reboot) so the wireshark group takes effect,"
-echo "    then run ./verify.sh as $LAB_USER (no sudo) and take the 'after setup.sh' snapshot."
+echo "    then run ./verify-kali.sh as $LAB_USER (no sudo) and take the '02 after setup.sh' snapshot."

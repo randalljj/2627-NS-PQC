@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# setup.sh - Fedora Server (pq-server) for the post-quantum TLS lab, Assignment 2.
+# setup-fedora.sh - Fedora Server (pq-server) for the post-quantum TLS lab, Assignment 2.
 #
 # Run once after the OS install, at the VM console (not over SSH, since it may
 # briefly restart the lab adapter), from your normal account:
-#     sudo ./setup.sh
+#     sudo ./setup-fedora.sh
 # Safe to re-run. If your adapter names differ from the defaults, override them:
-#     sudo NAT_IF=enp0s3 LAB_IF=enp0s8 ./setup.sh
+#     sudo NAT_IF=enp0s3 LAB_IF=enp0s8 ./setup-fedora.sh
 #
 # What it does:
 #   1. Ties a DHCP profile to the NAT adapter and a static profile (pq-lab) to the
@@ -15,10 +15,11 @@
 #   3. Puts the lab adapter in the firewalld "internal" zone and opens 4433/tcp
 #      there only. The NAT side stays closed.
 #   4. Sets the hostname and adds the client to /etc/hosts.
-#   5. Installs capture tools and tc/netem (kernel-modules-extra, for delay and
-#      loss tests) without upgrading what is already installed.
+#   5. Installs capture tools, tc/netem (kernel-modules-extra, for delay and
+#      loss tests) and VirtualBox guest services, without upgrading what is
+#      already installed.
 #   6. Creates ~/pq-lab/{captures,certs,keys,results}; keys/ is private (700).
-# The system crypto policy is left at its current value; verify.sh records it.
+# The system crypto policy is left at its current value; verify-fedora.sh records it.
 set -euo pipefail
 
 HOSTNAME_NEW="pq-server"
@@ -35,7 +36,7 @@ TLS_PORT="4433"
 log() { printf '\n==> %s\n' "$*"; }
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-[[ $EUID -eq 0 ]] || die "run with sudo: sudo ./setup.sh"
+[[ $EUID -eq 0 ]] || die "run with sudo: sudo ./setup-fedora.sh"
 LAB_USER="${SUDO_USER:-}"
 [[ -n $LAB_USER && $LAB_USER != root ]] || die "run with sudo from your normal account, not as root"
 LAB_GROUP=$(id -gn "$LAB_USER")
@@ -125,9 +126,14 @@ dnf install -y openssl wireshark-cli ethtool tcpdump iproute-tc git
 # netem (tc delay/loss) is in kernel-modules-extra; it must match the running kernel.
 if ! dnf install -y "kernel-modules-extra-$(uname -r)"; then
   echo "WARNING: kernel-modules-extra-$(uname -r) not available."
-  echo "         Run 'sudo dnf upgrade --refresh', reboot, and re-run setup.sh if you need netem."
+  echo "         Run 'sudo dnf upgrade --refresh', reboot, and re-run setup-fedora.sh if you need netem."
 fi
 usermod -aG wireshark "$LAB_USER"
+# VirtualBox guest services (time sync with the host). The drivers are in the kernel.
+if [[ $(systemd-detect-virt 2>/dev/null) == oracle ]]; then
+  dnf install -y virtualbox-guest-additions
+  systemctl enable --now vboxservice
+fi
 
 # Apply offload settings now as well (the profile re-applies them on every boot).
 ethtool -K "$LAB_IF" tso off gso off gro off || true
@@ -139,4 +145,4 @@ install -d -o "$LAB_USER" -g "$LAB_GROUP" -m 755 \
 install -d -o "$LAB_USER" -g "$LAB_GROUP" -m 700 "$LAB_HOME/pq-lab/keys"
 
 log "Done. Log out and back in (or reboot) so the wireshark group takes effect,"
-echo "    then run ./verify.sh as $LAB_USER (no sudo) and take the 'after setup.sh' snapshot."
+echo "    then run ./verify-fedora.sh as $LAB_USER (no sudo) and take the '02 after setup.sh' snapshot."
