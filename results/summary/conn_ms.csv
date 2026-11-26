@@ -1,0 +1,22 @@
+label,config,n,median,p25,p75,p90,max,slow,retx,ch_bytes,ch_segs,sf_bytes,sf_segs,file
+baseline,classical,30,2.65,2.40,2.88,2.99,3.34,0,1,224,1,755 (754-756),1,measure-baseline-20261126-153027.reanalysed.csv
+baseline,hybrid-only,30,2.92,2.75,3.17,3.34,5.15,0,0,1402,1,1811 (1810-1812),2,measure-baseline-20261126-153027.reanalysed.csv
+baseline,hybrid-default,30,2.99,2.87,3.23,3.40,3.60,0,0,1458,2,1811 (1810-1812),2,measure-baseline-20261126-153027.reanalysed.csv
+delay25,classical,30,54.92,54.11,56.20,56.99,57.62,0,0,224,1,755 (754-756),1,measure-delay25-20261126-184847.reanalysed.csv
+delay25,hybrid-only,30,54.56,53.79,54.98,56.57,58.23,0,0,1402,1,1811 (1810-1812),2,measure-delay25-20261126-184847.reanalysed.csv
+delay25,hybrid-default,30,54.25,53.87,55.23,56.00,56.69,0,0,1458,2,1812 (1810-1812),2,measure-delay25-20261126-184847.reanalysed.csv
+delay25-closs5,classical,100,54.09,53.34,54.93,56.41,327.20,4,8,224,1,755 (754-756),1,measure-delay25-closs5-20261126-190603.reanalysed.csv
+delay25-closs5,hybrid-only,100,54.38,53.73,55.20,57.80,298.34,7,11,1402,1,1811 (1810-1812),2,measure-delay25-closs5-20261126-190603.reanalysed.csv
+delay25-closs5,hybrid-default,100,54.60,53.96,55.46,56.68,442.16,2,10,1458,2,1811 (1809-1812),2,measure-delay25-closs5-20261126-190603.reanalysed.csv
+delay25-sloss5,classical,100,54.42,53.57,55.83,57.70,1075.84,9,7,224,1,755 (754-756),1,measure-delay25-sloss5-20261126-185212.reanalysed.csv
+delay25-sloss5,hybrid-only,100,54.37,53.72,55.50,57.63,1086.25,9,12,1402,1,1811 (1810-1812),2,measure-delay25-sloss5-20261126-185212.reanalysed.csv
+delay25-sloss5,hybrid-default,100,54.39,53.80,56.10,338.62,2083.76,11,19,1458,2,1811 (1810-1812),2,measure-delay25-sloss5-20261126-185212.reanalysed.csv
+mtu1000,classical,30,2.65,2.45,3.00,3.05,3.57,0,0,224,1,755 (754-756),1,measure-mtu1000-20261126-162159.reanalysed.csv
+mtu1000,hybrid-only,30,3.01,2.85,3.18,3.35,3.48,0,0,1402,2,1810 (1809-1812),2,measure-mtu1000-20261126-162159.reanalysed.csv
+mtu1000,hybrid-default,30,3.02,2.84,3.29,3.47,5.16,0,0,1458,2,1811 (1810-1812),2,measure-mtu1000-20261126-162159.reanalysed.csv
+mtu1280,classical,30,2.77,2.49,2.98,3.07,3.45,0,1,224,1,755 (754-756),1,measure-mtu1280-20261126-161253.reanalysed.csv
+mtu1280,hybrid-only,30,3.03,2.81,3.23,3.49,6.42,0,0,1402,2,1812 (1810-1812),2,measure-mtu1280-20261126-161253.reanalysed.csv
+mtu1280,hybrid-default,30,3.09,2.83,3.46,3.98,5.56,0,0,1458,2,1811 (1810-1812),2,measure-mtu1280-20261126-161253.reanalysed.csv
+mtu576,classical,30,2.75,2.50,3.11,3.31,4.74,0,0,224,1,755 (754-756),2,measure-mtu576-20261126-162657.reanalysed.csv
+mtu576,hybrid-only,30,3.12,3.00,3.39,3.53,4.88,0,1,1402,3,1811 (1810-1812),4,measure-mtu576-20261126-162657.reanalysed.csv
+mtu576,hybrid-default,30,3.17,3.10,3.44,3.68,4.51,0,0,1458,3,1811 (1810-1812),4,measure-mtu576-20261126-162657.reanalysed.csv

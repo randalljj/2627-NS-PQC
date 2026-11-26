@@ -14,3 +14,9 @@ offloads:
   generic-receive-offload: off
 note: record the server's MTU, qdisc and PMTU setting too (sudo ./lab-conditions.sh show on Fedora)
 finished:     2026-11-26 15:33:22 UTC
+
+john@pq-server:~/pq-lab$ sudo ./lab-conditions.sh show
+interface:  enp0s8 (pq-server)
+MTU:        1500
+qdisc:      qdisc fq_codel 0: root refcnt 2 limit 10240p flows 1024 quantum 1514 target 5ms interval 100ms memory_limit 32Mb ecn drop_batch 64 
+PMTU disc:  net.ipv4.ip_no_pmtu_disc=0 (0 = on, DF set; 1 = off, no DF)
