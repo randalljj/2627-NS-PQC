@@ -43,7 +43,7 @@ on Kali client-to-server packets.
 
 Server `10.99.2.2` in namespace `pqsrv`, reached through Fedora (router 1) and
 namespace `pqmid` (router 2) over a bottleneck link with MTU 1280 (see
-`fedora/router-fedora.sh`). Both endpoints MTU 1500. Delay 25ms on Fedora `enp0s8`.
+`router-fedora.sh`). Both endpoints MTU 1500. Delay 25ms on Fedora `enp0s8`.
 Kali route: `10.99.2.0/24 via 172.16.10.1`. Script v4 (v5 for the black-hole runs).
 `-F` = Kali forgets its learned path MTU before every handshake; "server flush on"
 = the server's learned path MTU is cleared every 0.2 s.
