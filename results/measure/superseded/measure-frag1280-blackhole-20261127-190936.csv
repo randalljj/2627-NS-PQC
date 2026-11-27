@@ -1,0 +1,16 @@
+label,config,run,negotiated_group,ok,mtu,ch_bytes,ch_segs,sf_bytes,sf_segs,rtt_ms,hs_ms,conn_ms,retrans,ip_frags,icmp_unreach,max_ip_len,client_df,client_ms,pcap
+frag1280-blackhole,classical,1,X25519,1,1500,224,1,755,1,27.310,27.467,55.377,0,0,0,807,1,97.914,classical-r001.pcapng
+frag1280-blackhole,hybrid-default,1,NA,0,1500,1458,2,0,0,27.010,NA,NA,8,0,0,1500,1,30005.621,hybrid-default-r001.pcapng
+frag1280-blackhole,hybrid-only,1,NA,0,1500,1448,1,0,0,26.106,NA,NA,8,0,0,1500,1,30007.083,hybrid-only-r001.pcapng
+frag1280-blackhole,hybrid-only,2,NA,0,1500,1402,1,0,0,27.386,NA,NA,8,0,0,1454,1,30007.586,hybrid-only-r002.pcapng
+frag1280-blackhole,hybrid-default,2,NA,0,1500,1458,2,0,0,27.210,NA,NA,8,0,0,1500,1,30005.397,hybrid-default-r002.pcapng
+frag1280-blackhole,classical,2,NA,0,1500,1448,1,0,0,25.982,NA,NA,0,0,0,1500,1,30007.872,classical-r002.pcapng
+frag1280-blackhole,hybrid-default,3,NA,0,1500,1458,2,0,0,25.783,NA,NA,8,0,0,1500,1,30006.236,hybrid-default-r003.pcapng
+frag1280-blackhole,hybrid-only,3,NA,0,1500,1448,1,0,0,27.438,NA,NA,8,0,0,1500,1,30006.513,hybrid-only-r003.pcapng
+frag1280-blackhole,classical,3,NA,0,1500,1402,1,0,0,25.780,NA,NA,0,0,0,1454,1,30005.744,classical-r003.pcapng
+frag1280-blackhole,classical,4,NA,0,1500,224,1,0,0,26.789,NA,NA,0,0,0,276,1,30006.248,classical-r004.pcapng
+frag1280-blackhole,hybrid-default,4,NA,0,1500,1458,2,0,0,25.948,NA,NA,8,0,0,1500,1,30005.590,hybrid-default-r004.pcapng
+frag1280-blackhole,hybrid-only,4,NA,0,1500,1448,1,0,0,26.132,NA,NA,8,0,0,1500,1,30006.559,hybrid-only-r004.pcapng
+frag1280-blackhole,hybrid-only,5,NA,0,1500,1402,1,0,0,26.841,NA,NA,8,0,0,1454,1,30007.120,hybrid-only-r005.pcapng
+frag1280-blackhole,hybrid-default,5,NA,0,1500,1458,2,0,0,26.280,NA,NA,8,0,0,1500,1,30006.006,hybrid-default-r005.pcapng
+frag1280-blackhole,classical,5,NA,0,1500,1448,1,0,0,26.942,NA,NA,0,0,0,1500,1,30006.807,classical-r005.pcapng

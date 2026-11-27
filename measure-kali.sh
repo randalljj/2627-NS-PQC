@@ -13,11 +13,19 @@
 #      partly visible in hs_ms. Loss can go on either VM (one direction each);
 #      run the two directions as separate series.
 #
-# Usage:  ./measure-kali.sh [-n runs] [-l label]
+# Usage:  ./measure-kali.sh [-n runs] [-l label] [-s server] [-F]
 #         ./measure-kali.sh -R <results csv>
 #   -n  runs per configuration (default 30)
 #   -l  name for this condition, used in file names and the CSV (default baseline),
 #       e.g. -l mtu1280 or -l delay50-loss1
+#   -s  server address (default 172.16.10.1; 10.99.2.2 is the server behind the
+#       router from router-fedora.sh)
+#   -F  forget the learned path MTU before every handshake (sudo ip route flush
+#       cache), so each one starts without it, as a first contact would. Also
+#       resets any connection to the server left over from a failed handshake
+#       (sudo ss -K), because s_server serves one connection at a time and a stuck
+#       one would block the next handshakes. Needs a cached sudo password: run
+#       "sudo -v" just before.
 #   -R  re-analyse an earlier run from its saved captures and key logs, using the
 #       current analysis code. Writes <csv name>.reanalysed.csv next to it; no
 #       network or server needed. Works on CSVs from older versions of this script.
@@ -46,7 +54,8 @@
 #   conn_ms             first SYN to client Finished
 #   retrans             TCP retransmissions in the capture
 #   ip_frags            IP fragments (packets with MF set or a fragment offset)
-#   icmp_unreach        ICMP destination unreachable, e.g. "fragmentation needed"
+#   icmp_unreach        ICMP destination unreachable received, e.g. "fragmentation
+#                       needed" from a router
 #   max_ip_len          largest IP packet seen
 #   client_df           Don't Fragment bit on the client's first ClientHello packet
 #   client_ms           wall-clock time of the whole s_client run (start, connect,
@@ -67,16 +76,20 @@ LABEL="baseline"
 usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 REANALYSE=""
-while getopts "n:l:R:h" opt; do
+FLUSH=0
+while getopts "n:l:s:FR:h" opt; do
   case $opt in
     n) RUNS=$OPTARG ;;
     l) LABEL=$OPTARG ;;
+    s) SERVER_IP=$OPTARG ;;
+    F) FLUSH=1 ;;
     R) REANALYSE=$OPTARG ;;
     *) usage; exit 0 ;;
   esac
 done
 [[ $RUNS =~ ^[0-9]+$ && $RUNS -ge 1 ]] || { echo "runs must be a positive number" >&2; exit 1; }
 [[ $LABEL =~ ^[A-Za-z0-9._-]+$ ]] || { echo "label may only use letters, digits, . _ -" >&2; exit 1; }
+[[ $SERVER_IP =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "server must be an IPv4 address" >&2; exit 1; }
 
 # name | s_client group options | group that must be negotiated
 CONFIGS=(
@@ -177,6 +190,13 @@ reanalyse() {  # csv
   cdir="$HOME/pq-lab/captures/$name"
   kdir="$HOME/pq-lab/keys/$name"
   [[ -d $cdir ]] || die "captures not found: $cdir"
+  # Use the server address the run was recorded with (e.g. 10.99.2.2 behind the router).
+  local meta="${csv%.csv}.meta.txt" srv
+  meta=${meta%.reanalysed.meta.txt}
+  if [[ -f $meta ]]; then
+    srv=$(sed -nE 's/^server: +([0-9.]+):.*/\1/p' "$meta" | head -1)
+    [[ -n $srv ]] && SERVER_IP=$srv
+  fi
   out="${csv%.csv}.reanalysed.csv"
   echo "$HEADER" > "$out"
   echo "Re-analysing $(($(wc -l < "$csv") - 1)) handshakes from $cdir"
@@ -209,7 +229,10 @@ LAB_IF=$(ip -br -4 addr show | awk -v ip="$LAB_IP" \
 MTU=$(cat "/sys/class/net/$LAB_IF/mtu")
 
 timeout 3 bash -c "exec 3<>/dev/tcp/$SERVER_IP/$SERVER_PORT" 2>/dev/null \
-  || die "nothing is listening on $SERVER_IP:$SERVER_PORT; start s_server on Fedora first"
+  || die "cannot reach $SERVER_IP:$SERVER_PORT; is s_server running (and, for 10.99.2.2, the router up and the route added)?"
+if [[ $FLUSH -eq 1 ]]; then
+  sudo -n ip route flush cache 2>/dev/null || die "-F needs a cached sudo password: run 'sudo -v' first"
+fi
 
 STAMP=$(date +%Y%m%d-%H%M%S)
 NAME="$LABEL-$STAMP"
@@ -229,6 +252,8 @@ install -d -m 700 "$KEY_DIR"
   echo "openssl:      $(openssl version)"
   echo "tshark:       $(tshark --version | head -1)"
   echo "server:       $SERVER_IP:$SERVER_PORT"
+  echo "route:        $(ip route get "$SERVER_IP" | head -1)"
+  echo "pmtu flush:   $([[ $FLUSH -eq 1 ]] && echo "before every handshake (-F)" || echo "no")"
   echo "lab iface:    $LAB_IF, MTU $MTU"
   echo "pmtu disc:    net.ipv4.ip_no_pmtu_disc=$(sysctl -n net.ipv4.ip_no_pmtu_disc) (0 = on, DF set)"
   echo "client qdisc: $(tc qdisc show dev "$LAB_IF" | head -1)"
@@ -246,7 +271,9 @@ trap cleanup EXIT
 
 # Capture the TLS port, ICMP (e.g. "fragmentation needed") and every IP fragment.
 # Non-first fragments carry no TCP header, so "tcp port" alone would miss them.
-CAP_FILTER="host $SERVER_IP and (tcp port $SERVER_PORT or icmp or (ip[6:2] & 0x3fff != 0))"
+# ICMP is captured from any source, because "fragmentation needed" comes from the
+# router, not from the server.
+CAP_FILTER="(host $SERVER_IP and (tcp port $SERVER_PORT or (ip[6:2] & 0x3fff != 0))) or icmp"
 
 start_capture() {
   dumpcap -q -i "$LAB_IF" -f "$CAP_FILTER" -w "$1" >/dev/null 2>&1 &
@@ -279,12 +306,20 @@ for run in $(seq 1 "$RUNS"); do
     pcap="$CAP_DIR/$base.pcapng"
     keys="$KEY_DIR/$base.keys"
 
+    if [[ $FLUSH -eq 1 ]]; then
+      sudo -n ip route flush cache 2>/dev/null || die "sudo password expired; run 'sudo -v' and start again"
+    fi
     start_capture "$pcap"
     t0=$(date +%s.%N)
     out=$(timeout 30 openssl s_client -connect "$SERVER_IP:$SERVER_PORT" -tls1_3 \
             "${gopts[@]}" -keylogfile "$keys" -brief </dev/null 2>&1) || true
     t1=$(date +%s.%N)
     stop_capture
+    if [[ $FLUSH -eq 1 ]]; then
+      # A handshake that timed out can leave a half-open connection whose unsent
+      # data never gets through; reset it so the server is free for the next run.
+      sudo -n ss -K dst "$SERVER_IP" >/dev/null 2>&1 || true
+    fi
     client_ms=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.3f", (b - a) * 1000 }')
 
     group=$(sed -nE 's/^Negotiated TLS1\.3 group: ([^ ]+).*/\1/p; s/^(Peer|Server) Temp Key: ([^,]+),.*/\2/p' \
