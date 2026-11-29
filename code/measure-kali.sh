@@ -13,7 +13,7 @@
 #      partly visible in hs_ms. Loss can go on either VM (one direction each);
 #      run the two directions as separate series.
 #
-# Usage:  ./measure-kali.sh [-n runs] [-l label] [-s server] [-F] [-P]
+# Usage:  ./measure-kali.sh [-n runs] [-l label] [-s server] [-F] [-P] [-C cafile]
 #         ./measure-kali.sh -R <results csv>
 #   -n  runs per configuration (default 30)
 #   -l  name for this condition, used in file names and the CSV (default baseline),
@@ -32,6 +32,11 @@
 #       WITHOUT -num_tickets 0. A run only counts as ok if s_client reports
 #       "Reused". TLS 1.3 resumption still does a key exchange (psk_dhe_ke), so
 #       the group is negotiated as in a full handshake.
+#   -C  verify the server's certificate chain against this root certificate
+#       (-CAfile, -verify_return_error, host name pq-server), so client_ms includes
+#       chain validation and a chain that does not verify counts as ok=0. Used for
+#       the certificate experiments (certs-fedora.sh); without -C, s_client does not
+#       check the certificate, as in all earlier series.
 #   -R  re-analyse an earlier run from its saved captures and key logs, using the
 #       current analysis code. Writes <csv name>.reanalysed.csv next to it; no
 #       network or server needed. Works on CSVs from older versions of this script.
@@ -84,19 +89,26 @@ usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 REANALYSE=""
 FLUSH=0
 RESUME=0
-while getopts "n:l:s:FPR:h" opt; do
+CAFILE=""
+while getopts "n:l:s:FPC:R:h" opt; do
   case $opt in
     n) RUNS=$OPTARG ;;
     l) LABEL=$OPTARG ;;
     s) SERVER_IP=$OPTARG ;;
     F) FLUSH=1 ;;
     P) RESUME=1 ;;
+    C) CAFILE=$OPTARG ;;
     R) REANALYSE=$OPTARG ;;
     *) usage; exit 0 ;;
   esac
 done
 [[ $RUNS =~ ^[0-9]+$ && $RUNS -ge 1 ]] || { echo "runs must be a positive number" >&2; exit 1; }
 [[ $LABEL =~ ^[A-Za-z0-9._-]+$ ]] || { echo "label may only use letters, digits, . _ -" >&2; exit 1; }
+vopts=()
+if [[ -n $CAFILE ]]; then
+  [[ -f $CAFILE ]] || { echo "no root certificate at $CAFILE" >&2; exit 1; }
+  vopts=(-CAfile "$CAFILE" -verify_return_error -verify_hostname pq-server)
+fi
 [[ $SERVER_IP =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "server must be an IPv4 address" >&2; exit 1; }
 
 # name | s_client group options | group that must be negotiated
@@ -258,6 +270,11 @@ install -d -m 700 "$KEY_DIR"
   echo "runs/config:  $RUNS"
   echo "client:       $(hostname), $(uname -r)"
   echo "openssl:      $(openssl version)"
+  if [[ -n $CAFILE ]]; then
+    echo "verify:       chain checked against $CAFILE ($(openssl x509 -in "$CAFILE" -noout -subject 2>/dev/null))"
+  else
+    echo "verify:       no (server certificate not checked)"
+  fi
   echo "tshark:       $(tshark --version | head -1)"
   echo "server:       $SERVER_IP:$SERVER_PORT"
   echo "route:        $(ip route get "$SERVER_IP" | head -1)"
@@ -324,7 +341,7 @@ for run in $(seq 1 "$RUNS"); do
       # keeps the connection open long enough to receive the server's tickets.
       sess="$KEY_DIR/$base.sess"
       (sleep 0.5) | timeout 10 openssl s_client -connect "$SERVER_IP:$SERVER_PORT" -tls1_3 \
-          "${gopts[@]}" -sess_out "$sess" >/dev/null 2>&1 || true
+          "${gopts[@]}" "${vopts[@]}" -sess_out "$sess" >/dev/null 2>&1 || true
       sess_opts=(-sess_in "$sess")
     fi
     start_capture "$pcap"
@@ -332,10 +349,10 @@ for run in $(seq 1 "$RUNS"); do
     if [[ $RESUME -eq 1 ]]; then
       # Without -brief, s_client prints "Reused, TLSv1.3, ..." for a resumed session.
       out=$(timeout 30 openssl s_client -connect "$SERVER_IP:$SERVER_PORT" -tls1_3 \
-              "${gopts[@]}" "${sess_opts[@]}" -keylogfile "$keys" </dev/null 2>&1) || true
+              "${gopts[@]}" "${vopts[@]}" "${sess_opts[@]}" -keylogfile "$keys" </dev/null 2>&1) || true
     else
       out=$(timeout 30 openssl s_client -connect "$SERVER_IP:$SERVER_PORT" -tls1_3 \
-              "${gopts[@]}" -keylogfile "$keys" -brief </dev/null 2>&1) || true
+              "${gopts[@]}" "${vopts[@]}" -keylogfile "$keys" -brief </dev/null 2>&1) || true
     fi
     t1=$(date +%s.%N)
     stop_capture

@@ -1,0 +1,20 @@
+# Certificate chain sizes, 2026-11-29 15:21 UTC, OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+# DER = whole certificate; SPKI = public key field; sig = signature on the certificate.
+# The server sends leaf + int (the root is not sent).
+chain      cert  key_alg        DER    SPKI     sig
+classical  root  RSA-4096      1338     550     512
+classical  int   EC-P384        947     120     512
+classical  leaf  EC-P256        521      91     103
+classical  sent                1468   (leaf + int, as sent)
+mldsa65    root  ML-DSA-65     5551    1974    3309
+mldsa65    int   ML-DSA-65     5589    1974    3309
+mldsa65    leaf  ML-DSA-65     5611    1974    3309
+mldsa65    sent               11200   (leaf + int, as sent)
+mldsa44    root  ML-DSA-44     4022    1334    2420
+mldsa44    int   ML-DSA-44     4060    1334    2420
+mldsa44    leaf  ML-DSA-44     4082    1334    2420
+mldsa44    sent                8142   (leaf + int, as sent)
+mldsa87    root  ML-DSA-87     7509    2614    4627
+mldsa87    int   ML-DSA-87     7548    2614    4627
+mldsa87    leaf  ML-DSA-87     7569    2614    4627
+mldsa87    sent               15117   (leaf + int, as sent)

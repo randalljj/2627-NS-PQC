@@ -1,0 +1,20 @@
+label:        cert-classical-check
+started:      2026-11-29 16:05:07 UTC
+runs/config:  10
+client:       pq-client, 7.1.5+kali-amd64
+openssl:      OpenSSL 3.6.3 9 Jun 2026 (Library: OpenSSL 3.6.3 9 Jun 2026)
+verify:       chain checked against /home/jane/pq-lab/certs/roots/classical.crt (subject=O=PQ Lab, CN=PQ Lab Root (classical))
+tshark:       TShark (Wireshark) 4.6.6.
+server:       172.16.10.1:4433
+route:        172.16.10.1 dev eth1 src 172.16.10.2 uid 1000 
+pmtu flush:   no
+handshake:    full
+lab iface:    eth1, MTU 1500
+pmtu disc:    net.ipv4.ip_no_pmtu_disc=0 (0 = on, DF set)
+client qdisc: qdisc fq_codel 0: root refcnt 2 limit 10240p flows 1024 quantum 1514 target 5ms interval 100ms memory_limit 32Mb ecn drop_batch 64 
+offloads:
+  tcp-segmentation-offload: off
+  generic-segmentation-offload: off
+  generic-receive-offload: off
+note: record the server's MTU, qdisc and PMTU setting too (sudo ./lab-conditions.sh show on Fedora)
+finished:     2026-11-29 16:06:13 UTC

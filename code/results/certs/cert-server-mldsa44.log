@@ -1,0 +1,5 @@
+# 2026-11-29 16:38:33 UTC OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+# openssl s_server -accept 4433 -tls1_3 -www -num_tickets 0 -cert /home/john/pq-lab/certs/mldsa44/leaf.crt -key /home/john/pq-lab/certs/mldsa44/leaf.key -cert_chain /home/john/pq-lab/certs/mldsa44/int.crt
+Using default temp DH parameters
+ACCEPT
+00B33C5E9C7F0000:error:0A000126:SSL routines::unexpected eof while reading:ssl/record/rec_layer_s3.c:703:
