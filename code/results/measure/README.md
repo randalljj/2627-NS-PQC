@@ -21,7 +21,7 @@ Summary tables made with `summarize.py` are in `../summary/`.
 | Link | VirtualBox Internal Network `pqcIntNet`; TSO/GSO/GRO off on both lab interfaces |
 | Client configurations | `classical` (`-groups x25519`), `hybrid-only` (`-groups X25519MLKEM768`), `hybrid-default` (no `-groups`; OpenSSL default list, X25519MLKEM768 negotiated) |
 | Order | the three configurations in random order within each round |
-| Dates | 2026-11-26 (direct link), 2026-11-27 (through the router) |
+| Dates | 2026-11-26 (direct link), 2026-11-27 (through the router), 2026-11-29 (resumption) |
 
 Network conditions were set with `lab-conditions.sh`. netem applies to packets
 the VM *sends*, so delay or loss on Fedora affects server-to-client packets and
@@ -59,6 +59,21 @@ Kali route: `10.99.2.0/24 via 172.16.10.1`. Script v4 (v5 for the black-hole run
 
 The two probe labels lack the `frag` prefix by mistake; they belong to this set.
 
+### Resumption series (2026-11-29)
+
+| Label | Time stamp | Runs/config | MTU | netem | Script | Result |
+|---|---|---|---|---|---|---|
+| resume | 20261129-143602 | 30 | 1500 | none | v6, `-P` | every run resumed; hybrid adds the same +1,178 / +1,056 bytes as a full handshake |
+
+Server for this series: `s_server` **without** `-num_tickets 0`, so it sends
+session tickets. `-P`: before each measured handshake, an unmeasured full
+handshake saves a ticket; the measured handshake resumes it, and counts as ok only
+if `s_client` reports `Reused`. TLS 1.3 resumption (psk_dhe_ke) still carries the
+key shares, so the hybrid cost remains; only the certificate is left out.
+
+Other experiments have their own folders and logs: `../interop/`, `../certs/`
+(certificate series, also made with `measure-kali.sh`), `../cpu/`.
+
 Server-side captures (taken inside `pqsrv` with
 `sudo ip netns exec pqsrv tcpdump -i pqs0 -c 300`, roughly the first 20
 handshakes of each series) are in `../captures/`:
@@ -93,6 +108,11 @@ from pqmid, and the client's fragments arriving.
   cache`) before every handshake; ICMP captured from any source.
 - **v5**: with `-F`, also resets leftover connections to the server after each
   handshake (`ss -K`), because `s_server` handles one connection at a time.
+- **v6**: `-P` resumed handshakes. The `ss -K` reset is limited to the TLS port
+  (`dport = :<port>`); before, it matched every connection to the server address
+  and could close an SSH session to Fedora.
+- **v7**: `-C cafile` verifies the server's certificate chain (used for the
+  certificate series in `../certs/`).
 
 ## Known limits
 

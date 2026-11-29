@@ -70,7 +70,7 @@ done
 # Legacy client: OpenSSL 3.0 from Debian 12, built once into a small Docker image.
 if [[ $LEGACY -eq 1 ]]; then
   command -v docker >/dev/null \
-    || die "docker not found: install it (sudo apt install -y docker.io && sudo systemctl start docker) or use -L"
+    || die "docker not found: install it (sudo apt install -y --no-upgrade docker.io && sudo systemctl enable --now docker) or use -L"
   sudo -n true 2>/dev/null || die "run 'sudo -v' first (the legacy client uses sudo docker)"
   if ! sudo -n docker image inspect "$LEGACY_IMAGE" >/dev/null 2>&1; then
     echo "Building the legacy client image (needs internet through NAT, once)..."

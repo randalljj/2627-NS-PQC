@@ -42,7 +42,7 @@ if command -v dpkg-query >/dev/null; then OS_FAMILY=debian; else OS_FAMILY=fedor
 
 # Find the lab interface by its IP, since the NAT adapter also exists.
 LAB_IF=$(ip -br -4 addr show | awk -v ip="$LAB_IP" \
-  '{ for (i = 3; i <= NF; i++) if ($i ~ "^" ip "/") print $1 }')
+  '{ sub(/@.*/, "", $1); for (i = 3; i <= NF; i++) if ($i ~ "^" ip "/") print $1 }')
 
 # One TLS 1.3 handshake over loopback, forced to a single group, so success
 # means this OpenSSL build and its policy accept that group and certificate type.
@@ -84,6 +84,8 @@ tls_loopback() {  # label cert-type group port
   echo "hostname: $HOST"
   grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release
   echo "kernel:   $(uname -r)"
+  echo "vCPUs:    $(nproc), RAM: $(awk '/MemTotal/ {printf "%.1f GB", $2 / 1048576}' /proc/meminfo)"
+  echo "virt:     $(systemd-detect-virt 2>/dev/null || echo unknown), clocksource: $(cat /sys/devices/system/clocksource/clocksource0/current_clocksource 2>/dev/null)"
 
   section "OpenSSL"
   openssl version -a
@@ -94,7 +96,7 @@ tls_loopback() {  # label cert-type group port
   section "Key packages"
   if [[ $OS_FAMILY == debian ]]; then
     dpkg-query -W -f='${Package} ${Version}\n' 'openssl' 'libssl3*' 'tshark' \
-      'wireshark-common' 'ethtool' 'iproute2' 2>/dev/null
+      'wireshark-common' 'ethtool' 'iproute2' 'curl' 'docker.io' 2>/dev/null
   else
     rpm -q openssl openssl-libs crypto-policies wireshark-cli ethtool iproute-tc \
       "kernel-modules-extra-$(uname -r)"
@@ -145,6 +147,16 @@ tls_loopback() {  # label cert-type group port
     else
       fail "4433/tcp not open in zone ${zone:-internal} (open ports: $ports)"
     fi
+  fi
+
+  if [[ $ROLE == client ]]; then
+    section "Packages and interoperability tools"
+    check "apt has a package source (setup-kali.sh adds kali-rolling if none)" bash -c \
+      "grep -hsE '^[[:space:]]*deb[[:space:]]' /etc/apt/sources.list /etc/apt/sources.list.d/*.list | grep -q . || grep -hsE '^[[:space:]]*URIs:' /etc/apt/sources.list.d/*.sources | grep -q ."
+    check "curl installed" command -v curl
+    check "docker installed" command -v docker
+    check "docker service running" systemctl is-active --quiet docker
+    echo "      legacy client image pqlab-legacy-ossl30: built by interop-kali.sh on first use"
   fi
 
   section "Capture permissions"

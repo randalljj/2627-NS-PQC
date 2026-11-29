@@ -12,9 +12,13 @@
 #   2. Turns off TSO/GSO/GRO on the lab adapter (stored in the profile, so it
 #      survives reboots) so captures show real on-the-wire segments.
 #   3. Sets the hostname and adds the server to /etc/hosts.
-#   4. Installs capture tools and VirtualBox guest services without upgrading
-#      what is already installed, and lets your account capture without root
-#      (wireshark group).
+#   4. Makes sure apt has a package source (adds the official kali-rolling mirror
+#      if the installer left none, which happens when the NAT adapter was down
+#      during the install), then installs capture tools, curl, Docker (for the
+#      legacy OpenSSL 3.0 client in interop-kali.sh) and VirtualBox guest services
+#      WITHOUT upgrading anything already installed, so OpenSSL stays at the
+#      version recorded in the README. Lets your account capture without root
+#      (wireshark group). Never run "apt upgrade" on the lab VMs.
 #   5. Creates ~/pq-lab/{captures,certs,keys,results}; keys/ is private (700).
 set -euo pipefail
 
@@ -108,11 +112,26 @@ printf '%s\t%s\t# pq-lab\n' "$PEER_IP" "$PEER_NAME" >> /etc/hosts
 hostnamectl set-hostname "$HOSTNAME_NEW"
 
 # ---------------------------------------------------------------- packages
+log "Checking apt package sources"
+KALI_SOURCE="deb http://http.kali.org/kali kali-rolling main contrib non-free non-free-firmware"
+has_source() {
+  grep -hsE '^[[:space:]]*deb[[:space:]]' /etc/apt/sources.list /etc/apt/sources.list.d/*.list | grep -q . \
+    || grep -hsE '^[[:space:]]*URIs:' /etc/apt/sources.list.d/*.sources | grep -q .
+}
+if has_source; then
+  echo "    apt sources present"
+else
+  [[ -f /etc/apt/sources.list ]] && cp /etc/apt/sources.list "/etc/apt/sources.list.bak-$(date +%Y%m%d%H%M%S)"
+  echo "$KALI_SOURCE" >> /etc/apt/sources.list
+  echo "    no apt sources were configured; added: $KALI_SOURCE"
+fi
+
 log "Installing lab packages (no upgrades of installed packages)"
 export DEBIAN_FRONTEND=noninteractive
 echo "wireshark-common wireshark-common/install-setuid boolean true" | debconf-set-selections
 apt-get update
-apt-get install -y --no-upgrade tshark wireshark ethtool tcpdump iproute2 openssl git
+apt-get install -y --no-upgrade tshark wireshark ethtool tcpdump iproute2 openssl git curl docker.io
+systemctl enable --now docker >/dev/null 2>&1 || echo "    warning: could not start docker (interop-kali.sh -L skips the legacy client)"
 dpkg-reconfigure -f noninteractive wireshark-common
 usermod -aG wireshark "$LAB_USER"
 # VirtualBox guest services (clipboard, display resize, time sync). Kali usually
