@@ -1,0 +1,10 @@
+Using default temp DH parameters
+ACCEPT
+00633FEFD07F0000:error:0A000126:SSL routines::unexpected eof while reading:ssl/record/rec_layer_s3.c:703:
+00633FEFD07F0000:error:0A000065:SSL routines:final_key_share:no suitable key share:ssl/statem/extensions.c:1730:
+00633FEFD07F0000:error:0A000065:SSL routines:final_key_share:no suitable key share:ssl/statem/extensions.c:1730:
+00633FEFD07F0000:error:0A000065:SSL routines:final_key_share:no suitable key share:ssl/statem/extensions.c:1730:
+00633FEFD07F0000:error:0A000065:SSL routines:final_key_share:no suitable key share:ssl/statem/extensions.c:1730:
+00633FEFD07F0000:error:0A000065:SSL routines:final_key_share:no suitable key share:ssl/statem/extensions.c:1730:
+
+Session terminated, killing shell... ...killed.

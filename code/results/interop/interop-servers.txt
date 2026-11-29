@@ -1,0 +1,6 @@
+interop servers started 2026-11-29 14:54:45 UTC on pq-server
+openssl: OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+crypto policy: DEFAULT
+  default    port 4433  (default groups)             running (pid 1163)
+  pq-only    port 4434  -groups X25519MLKEM768       running (pid 1166)
+  classical  port 4435  -groups x25519               running (pid 1171)

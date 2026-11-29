@@ -1,0 +1,5 @@
+Using default temp DH parameters
+ACCEPT
+006391B39F7F0000:error:0A000126:SSL routines::unexpected eof while reading:ssl/record/rec_layer_s3.c:703:
+
+Session terminated, killing shell... ...killed.

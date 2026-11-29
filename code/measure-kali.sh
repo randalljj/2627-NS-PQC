@@ -13,7 +13,7 @@
 #      partly visible in hs_ms. Loss can go on either VM (one direction each);
 #      run the two directions as separate series.
 #
-# Usage:  ./measure-kali.sh [-n runs] [-l label] [-s server] [-F]
+# Usage:  ./measure-kali.sh [-n runs] [-l label] [-s server] [-F] [-P]
 #         ./measure-kali.sh -R <results csv>
 #   -n  runs per configuration (default 30)
 #   -l  name for this condition, used in file names and the CSV (default baseline),
@@ -22,10 +22,16 @@
 #       router from router-fedora.sh)
 #   -F  forget the learned path MTU before every handshake (sudo ip route flush
 #       cache), so each one starts without it, as a first contact would. Also
-#       resets any connection to the server left over from a failed handshake
-#       (sudo ss -K), because s_server serves one connection at a time and a stuck
+#       resets any connection to the server's TLS port left over from a failed
+#       handshake (sudo ss -K), because s_server serves one connection at a time and a stuck
 #       one would block the next handshakes. Needs a cached sudo password: run
 #       "sudo -v" just before.
+#   -P  measure RESUMED handshakes: before each measured handshake, an unmeasured
+#       full handshake saves a session ticket (-sess_out); the measured one
+#       resumes it (-sess_in). The server must send tickets, so start s_server
+#       WITHOUT -num_tickets 0. A run only counts as ok if s_client reports
+#       "Reused". TLS 1.3 resumption still does a key exchange (psk_dhe_ke), so
+#       the group is negotiated as in a full handshake.
 #   -R  re-analyse an earlier run from its saved captures and key logs, using the
 #       current analysis code. Writes <csv name>.reanalysed.csv next to it; no
 #       network or server needed. Works on CSVs from older versions of this script.
@@ -77,12 +83,14 @@ usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; }
 
 REANALYSE=""
 FLUSH=0
-while getopts "n:l:s:FR:h" opt; do
+RESUME=0
+while getopts "n:l:s:FPR:h" opt; do
   case $opt in
     n) RUNS=$OPTARG ;;
     l) LABEL=$OPTARG ;;
     s) SERVER_IP=$OPTARG ;;
     F) FLUSH=1 ;;
+    P) RESUME=1 ;;
     R) REANALYSE=$OPTARG ;;
     *) usage; exit 0 ;;
   esac
@@ -254,6 +262,7 @@ install -d -m 700 "$KEY_DIR"
   echo "server:       $SERVER_IP:$SERVER_PORT"
   echo "route:        $(ip route get "$SERVER_IP" | head -1)"
   echo "pmtu flush:   $([[ $FLUSH -eq 1 ]] && echo "before every handshake (-F)" || echo "no")"
+  echo "handshake:    $([[ $RESUME -eq 1 ]] && echo "RESUMED (session ticket from a previous full handshake, -P)" || echo "full")"
   echo "lab iface:    $LAB_IF, MTU $MTU"
   echo "pmtu disc:    net.ipv4.ip_no_pmtu_disc=$(sysctl -n net.ipv4.ip_no_pmtu_disc) (0 = on, DF set)"
   echo "client qdisc: $(tc qdisc show dev "$LAB_IF" | head -1)"
@@ -309,22 +318,45 @@ for run in $(seq 1 "$RUNS"); do
     if [[ $FLUSH -eq 1 ]]; then
       sudo -n ip route flush cache 2>/dev/null || die "sudo password expired; run 'sudo -v' and start again"
     fi
+    sess_opts=()
+    if [[ $RESUME -eq 1 ]]; then
+      # Unmeasured full handshake that stores the session ticket. The short sleep
+      # keeps the connection open long enough to receive the server's tickets.
+      sess="$KEY_DIR/$base.sess"
+      (sleep 0.5) | timeout 10 openssl s_client -connect "$SERVER_IP:$SERVER_PORT" -tls1_3 \
+          "${gopts[@]}" -sess_out "$sess" >/dev/null 2>&1 || true
+      sess_opts=(-sess_in "$sess")
+    fi
     start_capture "$pcap"
     t0=$(date +%s.%N)
-    out=$(timeout 30 openssl s_client -connect "$SERVER_IP:$SERVER_PORT" -tls1_3 \
-            "${gopts[@]}" -keylogfile "$keys" -brief </dev/null 2>&1) || true
+    if [[ $RESUME -eq 1 ]]; then
+      # Without -brief, s_client prints "Reused, TLSv1.3, ..." for a resumed session.
+      out=$(timeout 30 openssl s_client -connect "$SERVER_IP:$SERVER_PORT" -tls1_3 \
+              "${gopts[@]}" "${sess_opts[@]}" -keylogfile "$keys" </dev/null 2>&1) || true
+    else
+      out=$(timeout 30 openssl s_client -connect "$SERVER_IP:$SERVER_PORT" -tls1_3 \
+              "${gopts[@]}" -keylogfile "$keys" -brief </dev/null 2>&1) || true
+    fi
     t1=$(date +%s.%N)
     stop_capture
     if [[ $FLUSH -eq 1 ]]; then
       # A handshake that timed out can leave a half-open connection whose unsent
       # data never gets through; reset it so the server is free for the next run.
-      sudo -n ss -K dst "$SERVER_IP" >/dev/null 2>&1 || true
+      # Only connections to the TLS test port, never SSH or anything else.
+      sudo -n ss -K dst "$SERVER_IP" dport = ":$SERVER_PORT" >/dev/null 2>&1 || true
     fi
     client_ms=$(awk -v a="$t0" -v b="$t1" 'BEGIN { printf "%.3f", (b - a) * 1000 }')
 
     group=$(sed -nE 's/^Negotiated TLS1\.3 group: ([^ ]+).*/\1/p; s/^(Peer|Server) Temp Key: ([^,]+),.*/\2/p' \
               <<<"$out" | head -1)
-    if grep -q 'CONNECTION ESTABLISHED' <<<"$out" && [[ ${group,,} == "${cexpect,,}" ]]; then
+    if [[ $RESUME -eq 1 ]]; then
+      if grep -q '^Reused, ' <<<"$out" && [[ -z $group || ${group,,} == "${cexpect,,}" ]]; then
+        ok=1
+      else
+        ok=0
+        FAILED=$((FAILED + 1))
+      fi
+    elif grep -q 'CONNECTION ESTABLISHED' <<<"$out" && [[ ${group,,} == "${cexpect,,}" ]]; then
       ok=1
     else
       ok=0
@@ -344,4 +376,5 @@ echo "finished:     $(date -u '+%Y-%m-%d %H:%M:%S UTC')" >> "$META"
 echo
 summarize "$CSV"
 [[ $FAILED -eq 0 ]] || echo "WARNING: $FAILED handshake(s) failed or negotiated the wrong group (ok=0 in the CSV)"
+[[ $RESUME -eq 0 || $FAILED -eq 0 ]] || echo "         With -P, ok=0 also means the session was not resumed: is s_server running without -num_tickets 0?"
 echo "Files: $CSV, $META"

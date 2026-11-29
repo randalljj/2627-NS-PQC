@@ -1,0 +1,23 @@
+started:   2026-11-29 14:55:23 UTC
+runs/pair: 5
+client:    pq-client, 7.1.5+kali-amd64
+openssl:   OpenSSL 3.6.3 9 Jun 2026 (Library: OpenSSL 3.6.3 9 Jun 2026)
+curl:      curl 8.21.0 (x86_64-pc-linux-gnu) libcurl/8.21.0 OpenSSL/3.6.3 zlib/1.3.2 brotli/1.2.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.23.3 libssh2/1.11.1 nghttp2/1.70.0 ngtcp2/1.24.0 nghttp3/1.17.0 mit-krb5/1.22.1 OpenLDAP/2.6.14
+legacy:    OpenSSL 3.0.22 25 Aug 2026 (Library: OpenSSL 3.0.22 25 Aug 2026) (Docker image pqlab-legacy-ossl30, debian:bookworm-slim)
+servers:   172.16.10.1 default:4433 pq-only:4434 classical:4435 (see interop-servers.txt on Fedora)
+ossl-classical,pq-only,1: 40F7C380347F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+ossl-pq-only,classical,1: 40878C58B97F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+legacy-ossl30,pq-only,1: 4007E2E9927F0000:error:0A000410:SSL routines:ssl3_read_bytes:sslv3 alert handsha
+ossl-classical,pq-only,2: 4017B1E9BA7F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+ossl-pq-only,classical,2: 4047C739FA7F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+legacy-ossl30,pq-only,2: 40B70299B77F0000:error:0A000410:SSL routines:ssl3_read_bytes:sslv3 alert handsha
+ossl-classical,pq-only,3: 4047CE38FD7E0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+ossl-pq-only,classical,3: 4077032B027F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+legacy-ossl30,pq-only,3: 40676A8D367F0000:error:0A000410:SSL routines:ssl3_read_bytes:sslv3 alert handsha
+ossl-classical,pq-only,4: 4017F379777F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+ossl-pq-only,classical,4: 40D7263E387F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+legacy-ossl30,pq-only,4: 40C707381D7F0000:error:0A000410:SSL routines:ssl3_read_bytes:sslv3 alert handsha
+ossl-classical,pq-only,5: 4047F037BB7F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+ossl-pq-only,classical,5: 40277172DE7F0000:error:0A000410:SSL routines:ssl3_read_bytes:ssl/tls alert hands
+legacy-ossl30,pq-only,5: 40971AFFA67F0000:error:0A000410:SSL routines:ssl3_read_bytes:sslv3 alert handsha
+finished:  2026-11-29 14:57:26 UTC
