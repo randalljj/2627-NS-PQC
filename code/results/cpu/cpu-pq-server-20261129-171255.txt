@@ -1,0 +1,53 @@
+# cpu-bench.sh, pq-server, 2026-11-29 17:12 UTC
+# openssl:  OpenSSL 4.0.3 29 Sep 2026 (Library: OpenSSL 4.0.3 29 Sep 2026)
+# kernel:   7.2.11-300.fc45.x86_64
+# cpu:      AMD Ryzen 7 7800X3D 8-Core Processor, 2 vCPU
+# load:     0.50 0.13 0.04 (1, 5, 15 min)
+# built on: Wed Sep 30 00:00:00 2026 UTC
+# options:  bn(64,64)
+# CPUINFO: OPENSSL_ia32cap=0xfed83203078bffff:0x00000000208c0129:0x0000000000000000:0x0000000000000000:0x0000000000000000
+# seconds per algorithm: 3 (single thread)
+
+=== ecdhx25519 ===
+                              op      op/s
+ 253 bits ecdh (X25519)   0.0000s  40117.6
+
+=== ML-KEM-512 ===
+                               keygen    encaps    decaps keygens/s  encaps/s  decaps/s
+                 ML-KEM-512 0.000023s 0.000018s 0.000026s   43692.3   55532.1   38922.1
+
+=== ML-KEM-768 ===
+                               keygen    encaps    decaps keygens/s  encaps/s  decaps/s
+                 ML-KEM-768 0.000033s 0.000026s 0.000038s   30632.9   39203.1   26110.7
+
+=== ML-KEM-1024 ===
+                               keygen    encaps    decaps keygens/s  encaps/s  decaps/s
+                ML-KEM-1024 0.000051s 0.000034s 0.000052s   19663.1   29476.0   19328.3
+
+=== ecdsap256 ===
+                              sign    verify    sign/s verify/s
+ 256 bits EC (prime256v1)   0.0000s   0.0000s  76445.9  21450.5
+
+=== ecdsap384 ===
+                              sign    verify    sign/s verify/s
+ 384 bits EC (secp384r1)   0.0002s   0.0004s   5311.4   2275.2
+
+=== rsa4096 ===
+                   sign    verify    encrypt   decrypt   sign/s verify/s  encr./s  decr./s
+rsa  4096 bits 0.003333s 0.000050s 0.000051s 0.003341s    300.0  19844.1  19601.0    299.3
+                               keygen    encaps    decaps keygens/s  encaps/s  decaps/s
+                    rsa4096 0.334444s 0.000053s 0.003307s       3.0   18859.2     302.4
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+                    rsa4096 0.398750s 0.003326s 0.000051s       2.5     300.7   19609.3
+
+=== ML-DSA-44 ===
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+                  ML-DSA-44 0.000054s 0.000474s 0.000082s   18611.0    2107.9   12184.6
+
+=== ML-DSA-65 ===
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+                  ML-DSA-65 0.000143s 0.000758s 0.000137s    6982.1    1318.6    7296.6
+
+=== ML-DSA-87 ===
+                               keygen     signs    verify keygens/s    sign/s  verify/s
+                  ML-DSA-87 0.000203s 0.000884s 0.000212s    4935.5    1130.9    4714.8

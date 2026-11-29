@@ -1,0 +1,1 @@
+cpu-pq-client-20261129-165601.txt: superseded. Its ML-DSA-44 sign rate (36,241/s) was a one-off measurement error; two 10 s rechecks gave 2,151 and 2,153/s, matching Fedora (2,108/s). All other lines agreed with the rerun.
